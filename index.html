@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Trading CL">
+<meta name="theme-color" content="#060810">
+<link rel="manifest" href="./manifest.json">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<title>Checklist Supertrend + SnR</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Syne:wght@400;700;800&display=swap');
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg:       #060810;
+  --surface:  #0d1117;
+  --border:   #1a2030;
+  --muted:    #2a3548;
+  --text:     #c9d4e8;
+  --dim:      #4a5a78;
+  --green:    #00e5a0;
+  --red:      #ff4d6d;
+  --amber:    #ffb547;
+  --blue:     #4da6ff;
+  --green-bg: rgba(0,229,160,0.07);
+  --red-bg:   rgba(255,77,109,0.07);
+  --amber-bg: rgba(255,181,71,0.07);
+}
+
+html, body {
+  height: 100%;
+  overscroll-behavior: none;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Syne', sans-serif;
+  min-height: 100vh;
+  padding: env(safe-area-inset-top, 12px) 16px env(safe-area-inset-bottom, 24px);
+  padding-top: max(env(safe-area-inset-top, 12px), 16px);
+}
+
+/* ── HEADER ── */
+.header {
+  text-align: center;
+  margin-bottom: 18px;
+  padding-top: 4px;
+}
+.header-eyebrow {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.58rem;
+  letter-spacing: 0.22em;
+  color: var(--dim);
+  margin-bottom: 6px;
+}
+.header h1 {
+  font-size: 1.4rem;
+  font-weight: 800;
+  line-height: 1.1;
+  color: #fff;
+}
+.header h1 span { color: var(--green); }
+.header-sub {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.56rem;
+  color: var(--dim);
+  margin-top: 5px;
+  letter-spacing: 0.04em;
+}
+
+/* ── SCORE BAR ── */
+.score-wrap {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 13px 14px;
+  margin-bottom: 16px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.score-num {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 1.9rem;
+  font-weight: 700;
+  color: var(--green);
+  line-height: 1;
+  min-width: 52px;
+  transition: color 0.3s;
+}
+.score-right { flex: 1; min-width: 0; }
+.score-label {
+  font-size: 0.6rem;
+  color: var(--dim);
+  margin-bottom: 6px;
+  font-family: 'JetBrains Mono', monospace;
+  letter-spacing: 0.07em;
+}
+.bar-track {
+  background: var(--muted);
+  border-radius: 99px;
+  height: 5px;
+  overflow: hidden;
+}
+.bar-fill {
+  height: 100%;
+  border-radius: 99px;
+  background: var(--green);
+  transition: width 0.35s cubic-bezier(.4,0,.2,1), background 0.3s;
+  width: 0%;
+}
+.verdict {
+  margin-top: 7px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  transition: color 0.3s;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.reset-btn {
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--dim);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.62rem;
+  padding: 7px 10px;
+  cursor: pointer;
+  letter-spacing: 0.06em;
+  transition: all 0.2s;
+  flex-shrink: 0;
+}
+.reset-btn:active { border-color: var(--red); color: var(--red); }
+
+/* ── SECTION ── */
+.section { margin-bottom: 14px; }
+.section-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 7px;
+  padding: 0 2px;
+}
+.section-tag {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.56rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  padding: 3px 7px;
+  border-radius: 4px;
+  flex-shrink: 0;
+}
+.tag-green { background: rgba(0,229,160,0.12); color: var(--green); }
+.tag-amber { background: rgba(255,181,71,0.12); color: var(--amber); }
+.tag-red   { background: rgba(255,77,109,0.12); color: var(--red); }
+.tag-blue  { background: rgba(77,166,255,0.12); color: var(--blue); }
+.section-title {
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: #e0e8f8;
+}
+.section-count {
+  margin-left: auto;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.6rem;
+  color: var(--dim);
+  flex-shrink: 0;
+}
+
+/* ── ITEMS ── */
+.items { display: flex; flex-direction: column; gap: 5px; }
+.item {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 11px 13px;
+  cursor: pointer;
+  transition: border-color 0.2s, background 0.2s;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+.item.checked { border-color: var(--green); background: var(--green-bg); }
+.item.blocked { border-color: var(--red);   background: var(--red-bg); }
+.item.warn    { border-color: var(--amber);  background: var(--amber-bg); }
+
+.cb {
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+  border: 1.5px solid var(--muted);
+  flex-shrink: 0;
+  margin-top: 1px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.18s;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+.item.checked .cb { background: var(--green); border-color: var(--green); color: #000; }
+.item.blocked .cb { background: var(--red);   border-color: var(--red);   color: #fff; }
+.item.warn    .cb { background: var(--amber);  border-color: var(--amber); color: #000; }
+
+.item-body { flex: 1; min-width: 0; }
+.item-label {
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: #d0daf0;
+  line-height: 1.3;
+  margin-bottom: 3px;
+}
+.item.checked .item-label { color: var(--green); }
+.item.blocked .item-label { color: var(--red); }
+.item.warn    .item-label { color: var(--amber); }
+.item-desc {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.6rem;
+  color: var(--dim);
+  line-height: 1.55;
+}
+
+/* ── DIVIDER ── */
+.divider { border: none; border-top: 1px solid var(--border); margin: 18px 0; }
+
+/* ── NOTE ── */
+.note {
+  background: rgba(255,181,71,0.06);
+  border: 1px solid rgba(255,181,71,0.2);
+  border-radius: 10px;
+  padding: 12px 13px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.61rem;
+  color: var(--amber);
+  line-height: 1.65;
+  margin-bottom: 32px;
+}
+.note strong { color: #ffd080; }
+
+/* ── INSTALL BANNER ── */
+#install-banner {
+  position: fixed;
+  bottom: env(safe-area-inset-bottom, 0);
+  left: 0; right: 0;
+  background: #0d1117;
+  border-top: 1px solid var(--border);
+  padding: 12px 16px;
+  display: none;
+  align-items: center;
+  gap: 10px;
+  z-index: 999;
+}
+#install-banner p {
+  flex: 1;
+  font-size: 0.7rem;
+  color: var(--text);
+  line-height: 1.4;
+}
+#install-banner p span {
+  display: block;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.58rem;
+  color: var(--dim);
+  margin-top: 1px;
+}
+.install-btn {
+  background: var(--green);
+  color: #000;
+  border: none;
+  border-radius: 8px;
+  padding: 8px 14px;
+  font-family: 'Syne', sans-serif;
+  font-weight: 700;
+  font-size: 0.72rem;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.dismiss-btn {
+  background: transparent;
+  border: none;
+  color: var(--dim);
+  font-size: 1.1rem;
+  cursor: pointer;
+  padding: 4px;
+  flex-shrink: 0;
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-eyebrow">XAUUSD · 15M ENTRY PROTOCOL</div>
+  <h1>SUPERTREND<br><span>+ SnR</span> CHECKLIST</h1>
+  <div class="header-sub">TAP = CENTANG · TAP LAGI = SKIP · TAP LAGI = RESET</div>
+</div>
+
+<!-- SCORE -->
+<div class="score-wrap">
+  <div class="score-num" id="scoreNum">0/0</div>
+  <div class="score-right">
+    <div class="score-label">KONFIRMASI TERPENUHI</div>
+    <div class="bar-track"><div class="bar-fill" id="barFill"></div></div>
+    <div class="verdict" id="verdict" style="color:var(--dim)">— Belum ada yang dicentang</div>
+  </div>
+  <button class="reset-btn" onclick="resetAll()">↺ RESET</button>
+</div>
+
+<!-- STEP 1 -->
+<div class="section">
+  <div class="section-head">
+    <span class="section-tag tag-blue">STEP 1</span>
+    <span class="section-title">Arah Market (HTF)</span>
+    <span class="section-count" id="cnt-1"></span>
+  </div>
+  <div class="items" id="sec-1">
+    <div class="item" data-sec="1" onclick="toggle(this)">
+      <div class="cb"></div>
+      <div class="item-body">
+        <div class="item-label">Supertrend H1 menunjukkan arah jelas</div>
+        <div class="item-desc">Merah = bearish · Hijau = bullish<br>Tunggu 1 candle setelah pergantian warna</div>
+      </div>
+    </div>
+    <div class="item" data-sec="1" onclick="toggle(this)">
+      <div class="cb"></div>
+      <div class="item-body">
+        <div class="item-label">Supertrend 15m searah dengan H1</div>
+        <div class="item-desc">Harus warna sama — berbeda warna = pasar ranging, SKIP</div>
+      </div>
+    </div>
+    <div class="item" data-sec="1" onclick="toggle(this)">
+      <div class="cb"></div>
+      <div class="item-body">
+        <div class="item-label">Tidak ada news ⭐⭐⭐ dalam 30 menit</div>
+        <div class="item-desc">Cek Forex Factory sebelum duduk di depan chart</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- STEP 2 -->
+<div class="section">
+  <div class="section-head">
+    <span class="section-tag tag-amber">STEP 2</span>
+    <span class="section-title">Validasi Zona SnR</span>
+    <span class="section-count" id="cnt-2"></span>
+  </div>
+  <div class="items" id="sec-2">
+    <div class="item" data-sec="2" onclick="toggle(this)">
+      <div class="cb"></div>
+      <div class="item-body">
+        <div class="item-label">Harga di atau dekat level SnR kuat</div>
+        <div class="item-desc">Kuat = diuji minimal 2× sebelumnya<br>Toleransi dalam 10–15 pip dari level</div>
+      </div>
+    </div>
+    <div class="item" data-sec="2" onclick="toggle(this)">
+      <div class="cb"></div>
+      <div class="item-body">
+        <div class="item-label">Level SnR searah bias HTF</div>
+        <div class="item-desc">Bearish → harga menyentuh Resistance<br>Bullish → harga menyentuh Support</div>
+      </div>
+    </div>
+    <div class="item" data-sec="2" onclick="toggle(this)">
+      <div class="cb"></div>
+      <div class="item-body">
+        <div class="item-label">Level belum dibreakout bersih</div>
+        <div class="item-desc">Sudah ditembus candle besar + close di luar = level tidak valid</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- STEP 3 -->
+<div class="section">
+  <div class="section-head">
+    <span class="section-tag tag-green">STEP 3</span>
+    <span class="section-title">Konfirmasi Entry (15m)</span>
+    <span class="section-count" id="cnt-3"></span>
+  </div>
+  <div class="items" id="sec-3">
+    <div class="item" data-sec="3" onclick="toggle(this)">
+      <div class="cb"></div>
+      <div class="item-body">
+        <div class="item-label">Sinyal Supertrend 15m muncul searah bias</div>
+        <div class="item-desc">Dot merah di atas candle → SELL<br>Dot hijau di bawah candle → BUY</div>
+      </div>
+    </div>
+    <div class="item" data-sec="3" onclick="toggle(this)">
+      <div class="cb"></div>
+      <div class="item-body">
+        <div class="item-label">Ada price action rejection di level SnR</div>
+        <div class="item-desc">Pin bar · Engulfing · Ekor panjang<br>Tunggu candle CLOSE — jangan entry sebelumnya</div>
+      </div>
+    </div>
+    <div class="item" data-sec="3" onclick="toggle(this)">
+      <div class="cb"></div>
+      <div class="item-body">
+        <div class="item-label">Candle konfirmasi sudah close</div>
+        <div class="item-desc">Bar baru sudah terbuka sebelum entry<br>Entry di candle yang masih berjalan = risiko repaint</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- STEP 4 -->
+<div class="section">
+  <div class="section-head">
+    <span class="section-tag tag-red">STEP 4</span>
+    <span class="section-title">Risk Management</span>
+    <span class="section-count" id="cnt-4"></span>
+  </div>
+  <div class="items" id="sec-4">
+    <div class="item" data-sec="4" onclick="toggle(this)">
+      <div class="cb"></div>
+      <div class="item-body">
+        <div class="item-label">SL ditempatkan di luar sinyal Supertrend</div>
+        <div class="item-desc">SELL: SL di atas dot merah + buffer 5–10 pip<br>BUY: SL di bawah dot hijau + buffer 5–10 pip</div>
+      </div>
+    </div>
+    <div class="item" data-sec="4" onclick="toggle(this)">
+      <div class="cb"></div>
+      <div class="item-body">
+        <div class="item-label">Risiko per trade maks 1–2% dari balance</div>
+        <div class="item-desc">Hitung lot size sesuai jarak SL sebelum entry<br>Jangan ubah SL setelah order masuk</div>
+      </div>
+    </div>
+    <div class="item" data-sec="4" onclick="toggle(this)">
+      <div class="cb"></div>
+      <div class="item-body">
+        <div class="item-label">TP: tunggu sinyal Supertrend berlawanan</div>
+        <div class="item-desc">Atau geser SL ke breakeven setelah profit 1× risiko<br>Jangan tutup manual karena "takut" tanpa alasan teknikal</div>
+      </div>
+    </div>
+    <div class="item" data-sec="4" onclick="toggle(this)">
+      <div class="cb"></div>
+      <div class="item-body">
+        <div class="item-label">Daily loss limit belum tercapai</div>
+        <div class="item-desc">Maks 2 loss berturut-turut per hari<br>Sudah 2 loss → STOP, tutup platform</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- BLOCK -->
+<div class="section">
+  <div class="section-head">
+    <span class="section-tag tag-red">BLOCK</span>
+    <span class="section-title">Kondisi Wajib SKIP</span>
+    <span class="section-count" id="cnt-5"></span>
+  </div>
+  <div class="items" id="sec-5">
+    <div class="item" data-sec="5" onclick="toggle(this)">
+      <div class="cb"></div>
+      <div class="item-body">
+        <div class="item-label">❌ Sinyal berlawanan dengan Supertrend H1</div>
+        <div class="item-desc">Counter-trend = probabilitas jauh lebih rendah → SKIP</div>
+      </div>
+    </div>
+    <div class="item" data-sec="5" onclick="toggle(this)">
+      <div class="cb"></div>
+      <div class="item-body">
+        <div class="item-label">❌ Harga di tengah range, tidak di SnR</div>
+        <div class="item-desc">Tidak ada zona logis untuk SL → SKIP</div>
+      </div>
+    </div>
+    <div class="item" data-sec="5" onclick="toggle(this)">
+      <div class="cb"></div>
+      <div class="item-body">
+        <div class="item-label">❌ Supertrend baru berganti warna di Asian session</div>
+        <div class="item-desc">00–13 WIB volume rendah, sering false signal → SKIP</div>
+      </div>
+    </div>
+    <div class="item" data-sec="5" onclick="toggle(this)">
+      <div class="cb"></div>
+      <div class="item-body">
+        <div class="item-label">❌ Sudah ada posisi terbuka di pair yang sama</div>
+        <div class="item-desc">Tunggu posisi lama selesai — averaging down = berbahaya</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<hr class="divider">
+
+<div class="note">
+  <strong>ATURAN EMAS:</strong> Step 1–4 harus semua ✅.<br>
+  Minimal 1 item Step 3 terpenuhi.<br>
+  Jika ada 1 pun kondisi BLOCK aktif → <strong>JANGAN ENTRY.</strong>
+</div>
+
+<!-- INSTALL BANNER -->
+<div id="install-banner">
+  <p>Install sebagai app <span>Bisa dibuka offline tanpa browser</span></p>
+  <button class="install-btn" id="installBtn">Install</button>
+  <button class="dismiss-btn" onclick="dismissBanner()">✕</button>
+</div>
+
+<script>
+// ── STATE (persisted to localStorage) ──────────────────────────────
+const STORE_KEY = 'trading-cl-state';
+const states = JSON.parse(localStorage.getItem(STORE_KEY) || '{}');
+
+function saveStates() {
+  localStorage.setItem(STORE_KEY, JSON.stringify(states));
+}
+
+// ── RESTORE STATE ON LOAD ───────────────────────────────────────────
+window.addEventListener('DOMContentLoaded', () => {
+  document.querySelectorAll('.item').forEach((el, i) => {
+    if (!el.dataset.id) el.dataset.id = 'item-' + i;
+    const s = states[el.dataset.id] || 0;
+    applyState(el, s);
+  });
+  updateScore();
+});
+
+// ── TOGGLE ─────────────────────────────────────────────────────────
+function toggle(el) {
+  if (!el.dataset.id) el.dataset.id = 'item-' + Math.random().toString(36).slice(2);
+  let s = (states[el.dataset.id] || 0);
+  s = (s + 1) % 3;
+  states[el.dataset.id] = s;
+  saveStates();
+  applyState(el, s);
+  updateScore();
+}
+
+function applyState(el, s) {
+  const isBlock = el.dataset.sec === '5';
+  const cb = el.querySelector('.cb');
+  el.classList.remove('checked', 'blocked', 'warn');
+  cb.textContent = '';
+  if (s === 1) {
+    el.classList.add(isBlock ? 'blocked' : 'checked');
+    cb.textContent = isBlock ? '✕' : '✓';
+  } else if (s === 2) {
+    el.classList.add('warn');
+    cb.textContent = '–';
+  }
+}
+
+// ── SCORE ───────────────────────────────────────────────────────────
+function updateScore() {
+  const items14 = document.querySelectorAll('.item[data-sec="1"], .item[data-sec="2"], .item[data-sec="3"], .item[data-sec="4"]');
+  let total = items14.length, checked = 0;
+  items14.forEach(el => { if ((states[el.dataset.id] || 0) === 1) checked++; });
+
+  const blockItems = document.querySelectorAll('.item[data-sec="5"]');
+  let blocked = 0;
+  blockItems.forEach(el => { if ((states[el.dataset.id] || 0) === 1) blocked++; });
+
+  const pct = total > 0 ? (checked / total) * 100 : 0;
+  const scoreEl  = document.getElementById('scoreNum');
+  const barEl    = document.getElementById('barFill');
+  const verdictEl = document.getElementById('verdict');
+
+  scoreEl.textContent = checked + '/' + total;
+  barEl.style.width = pct + '%';
+
+  if (blocked > 0) {
+    barEl.style.background = 'var(--red)';
+    scoreEl.style.color = 'var(--red)';
+    verdictEl.style.color = 'var(--red)';
+    verdictEl.textContent = '🚫 BLOCK AKTIF — JANGAN ENTRY';
+  } else if (pct >= 100) {
+    barEl.style.background = 'var(--green)';
+    scoreEl.style.color = 'var(--green)';
+    verdictEl.style.color = 'var(--green)';
+    verdictEl.textContent = '✅ SEMUA TERPENUHI — SIAP ENTRY';
+  } else if (pct >= 70) {
+    barEl.style.background = 'var(--amber)';
+    scoreEl.style.color = 'var(--amber)';
+    verdictEl.style.color = 'var(--amber)';
+    verdictEl.textContent = '⚠️ Hampir — cek ulang yang terlewat';
+  } else if (pct > 0) {
+    barEl.style.background = 'var(--blue)';
+    scoreEl.style.color = 'var(--blue)';
+    verdictEl.style.color = 'var(--blue)';
+    verdictEl.textContent = '🔍 Masih dalam evaluasi...';
+  } else {
+    barEl.style.background = 'var(--green)';
+    scoreEl.style.color = 'var(--green)';
+    verdictEl.style.color = 'var(--dim)';
+    verdictEl.textContent = '— Belum ada yang dicentang';
+  }
+
+  // section counts
+  for (let s = 1; s <= 5; s++) {
+    const secItems = document.querySelectorAll(`.item[data-sec="${s}"]`);
+    let c = 0;
+    secItems.forEach(el => { if ((states[el.dataset.id] || 0) === 1) c++; });
+    const el = document.getElementById('cnt-' + s);
+    if (el) el.textContent = c + '/' + secItems.length;
+  }
+}
+
+// ── RESET ───────────────────────────────────────────────────────────
+function resetAll() {
+  document.querySelectorAll('.item').forEach(el => {
+    states[el.dataset.id] = 0;
+    applyState(el, 0);
+  });
+  saveStates();
+  updateScore();
+}
+
+// ── SERVICE WORKER ──────────────────────────────────────────────────
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js').catch(() => {});
+}
+
+// ── PWA INSTALL PROMPT ──────────────────────────────────────────────
+let deferredPrompt;
+const banner = document.getElementById('install-banner');
+const installBtn = document.getElementById('installBtn');
+
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredPrompt = e;
+  banner.style.display = 'flex';
+});
+
+installBtn.addEventListener('click', async () => {
+  if (!deferredPrompt) return;
+  deferredPrompt.prompt();
+  const { outcome } = await deferredPrompt.userChoice;
+  deferredPrompt = null;
+  banner.style.display = 'none';
+});
+
+window.addEventListener('appinstalled', () => {
+  banner.style.display = 'none';
+});
+
+function dismissBanner() {
+  banner.style.display = 'none';
+}
+</script>
+</body>
+</html>
